@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+out/
+capturas/
+test-output/
+postman/resultados.json
+.DS_Store
