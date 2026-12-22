@@ -1,0 +1,447 @@
+{
+  "info": {
+    "name": "VetCan - API de pacientes (sesiones 4 y 5)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Prueba la API real de VetCan en XAMPP: http://localhost/vetcan/api. Apache y MySQL deben estar encendidos y la base importada. Ejecutar en orden: nuevoId pasa de una petición a otra y el paciente creado se elimina al final, así la base queda como al inicio."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/vetcan/api"
+    },
+    {
+      "key": "nuevoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Listar pacientes (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Responde en menos de 2 segundos', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+              "const t = pm.response.json();",
+              "pm.test('Hay 8 pacientes', () => pm.expect(t).to.have.lengthOf(8));",
+              "pm.test('Cada paciente tiene codigo, titulo y estado', () => { pm.expect(t[0]).to.have.property('codigo'); pm.expect(t[0]).to.have.property('titulo'); pm.expect(t[0]).to.have.property('estado'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Filtrar por estado (GET con parámetro)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?estado=En espera",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "estado",
+              "value": "En espera"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Son 4 en espera', () => pm.expect(pm.response.json()).to.have.lengthOf(4));",
+              "pm.test('Todos están En espera', () => pm.response.json().forEach(t => pm.expect(t.estado).to.eql('En espera')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ver un paciente (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Es el PC-001', () => pm.expect(pm.response.json().codigo).to.eql('PC-001'));",
+              "pm.test('Es JSON', () => pm.response.to.have.header('Content-Type', /json/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Paciente que no existe (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id=9999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "9999"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 404', () => pm.response.to.have.status(404));",
+              "pm.test('Mensaje de error', () => pm.expect(pm.response.json().error).to.eql('Paciente no encontrado'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Crear un paciente (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=UTF-8"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Firulais - Desparasitación\",\n  \"descripcion\": \"Pastilla cada 3 meses\",\n  \"atencion\": \"Consulta\",\n  \"especie\": \"Perro\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201 (creado)', () => pm.response.to.have.status(201));",
+              "const nuevo = pm.response.json();",
+              "pm.test('Devuelve el título enviado', () => pm.expect(nuevo.titulo).to.eql('Firulais - Desparasitación'));",
+              "pm.test('Nace En espera y con código PC-', () => { pm.expect(nuevo.estado).to.eql('En espera'); pm.expect(nuevo.codigo).to.match(/^PC-/); });",
+              "pm.collectionVariables.set('nuevoId', nuevo.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Crear con datos inválidos (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=UTF-8"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Abc\",\n  \"atencion\": \"Consulta\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Explica el error', () => pm.expect(pm.response.json().error).to.include('título'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Ver el paciente creado (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id={{nuevoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{nuevoId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Es el paciente creado', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('nuevoId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Actualizar el paciente (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=UTF-8"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id={{nuevoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{nuevoId}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Firulais - Desparasitación (revisada)\",\n  \"atencion\": \"Emergencia\",\n  \"estado\": \"En consulta\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Título y atencion cambiaron', () => { const t = pm.response.json(); pm.expect(t.titulo).to.eql('Firulais - Desparasitación (revisada)'); pm.expect(t.atencion).to.eql('Emergencia'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Atender el paciente (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=UTF-8"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id={{nuevoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{nuevoId}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"Atendido\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Quedó Atendido', () => pm.expect(pm.response.json().estado).to.eql('Atendido'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Eliminar el paciente (DELETE)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id={{nuevoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{nuevoId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Eliminado', () => pm.expect(pm.response.json().eliminado).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. El paciente eliminado ya no existe (GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pacientes.php?id={{nuevoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pacientes.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{nuevoId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Resumen (GET, tarda 1.5 s)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/resumen.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "resumen.php"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Tarda al menos 1 segundo', () => pm.expect(pm.response.responseTime).to.be.above(1000));",
+              "pm.test('Trae el texto del resumen', () => pm.expect(pm.response.json().texto).to.include('Resumen cargado'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
